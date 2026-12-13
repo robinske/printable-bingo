@@ -416,6 +416,13 @@
       break-after: avoid;
     }
 
+    /* iOS Safari prints into a smaller area than the full page (its own margins),
+       so a full-page-height card spills onto an extra blank page. Use a shorter
+       card there; the content is only ~8.3in tall. */
+    @supports (-webkit-touch-callout: none) {
+      .bingo-card { height: 9.3in; }
+    }
+
     /* Save ink: no BINGO header, no shaded free square */
     .card-header { display: none; }
 
