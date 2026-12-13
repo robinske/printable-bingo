@@ -87,11 +87,78 @@
     line-height: 1.6;
   }
 
-  .checkbox-row {
+  .form-grid { align-items: start; }
+
+  /* Number stepper: [ - | 1 | + ] */
+  .stepper {
+    display: flex;
+    width: 160px;
+    height: 42px;
+    border: 1px solid #bbb;
+    background: #fff;
+  }
+  .stepper:focus-within { border-color: #111; }
+  .stepper button {
+    width: 44px;
+    padding: 0;
+    border: none;
+    background: #f0f0f0;
+    font-size: 1.2rem;
+    line-height: 1;
+    letter-spacing: 0;
+    cursor: pointer;
+  }
+  .stepper button:first-child { border-right: 1px solid #bbb; }
+  .stepper button:last-child  { border-left: 1px solid #bbb; }
+  .stepper button:hover { background: #111; color: #fff; }
+  .stepper input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    text-align: center;
+    padding: 0;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .stepper input::-webkit-outer-spin-button,
+  .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  /* Free space: [ checkbox | label input ] as one control */
+  .free-control {
+    display: flex;
+    align-items: center;
+    height: 42px;
+    border: 1px solid #bbb;
+    background: #fff;
+    max-width: 320px;
+  }
+  .free-control:focus-within { border-color: #111; }
+  .free-toggle {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 0;
+    height: 100%;
+    padding: 0 12px;
+    border-right: 1px solid #bbb;
+    background: #f0f0f0;
+    font-size: 0.82rem;
+    text-transform: none;
+    letter-spacing: 0;
+    color: #111;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .free-control input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none;
+    padding: 0 12px;
+  }
+  .free-control input[type="text"]:disabled {
+    background: #f7f7f7;
+    color: #aaa;
+    cursor: not-allowed;
   }
 
   input[type="checkbox"] {
@@ -103,25 +170,15 @@
     position: relative;
     flex-shrink: 0;
   }
-
+  input[type="checkbox"]:checked { background: #111; border-color: #111; }
   input[type="checkbox"]:checked::after {
     content: '✓';
     position: absolute;
     top: 50%; left: 50%;
     transform: translate(-50%, -50%);
-    color: #111;
+    color: #fff;
     font-size: 11px;
   }
-
-  .checkbox-row label {
-    font-size: 0.82rem;
-    text-transform: none;
-    letter-spacing: 0;
-    color: #111;
-    cursor: pointer;
-  }
-
-  .free-label-field { margin-top: 6px; }
 
   .hint {
     font-size: 0.7rem;
@@ -338,17 +395,23 @@
 
       <div class="field">
         <label for="num-cards">Number of cards</label>
-        <input type="number" id="num-cards" value="1" min="1" max="200">
+        <div class="stepper">
+          <button type="button" id="cards-minus" aria-label="Fewer cards">&minus;</button>
+          <input type="number" id="num-cards" value="1" min="1" max="200" inputmode="numeric">
+          <button type="button" id="cards-plus" aria-label="More cards">+</button>
+        </div>
+        <span class="hint">1&ndash;200, one card per page</span>
       </div>
 
       <div class="field">
-        <div class="checkbox-row">
-          <input type="checkbox" id="free-square" checked>
-          <label for="free-square">Free center square</label>
+        <label for="free-label">Free center square</label>
+        <div class="free-control">
+          <label class="free-toggle" for="free-square">
+            <input type="checkbox" id="free-square" checked> Include
+          </label>
+          <input type="text" id="free-label" value="FREE" placeholder="Label" aria-label="Free square label">
         </div>
-        <div class="free-label-field" id="free-label-wrap">
-          <input type="text" id="free-label" value="FREE" placeholder="Free square label">
-        </div>
+        <span class="hint" id="free-hint">Text shown in the middle square</span>
       </div>
 
     </div>
@@ -371,7 +434,6 @@
   const numCardsEl     = document.getElementById('num-cards');
   const freeSquareCb   = document.getElementById('free-square');
   const freeLabelEl    = document.getElementById('free-label');
-  const freeLabelWrap  = document.getElementById('free-label-wrap');
   const btnGenerate    = document.getElementById('btn-generate');
   const btnPrint       = document.getElementById('btn-print');
   const errorMsg       = document.getElementById('error-msg');
@@ -381,10 +443,22 @@
   const itemCountHint  = document.getElementById('item-count-hint');
 
   itemsInput.addEventListener('input', updateHint);
-  freeSquareCb.addEventListener('change', () => {
-    freeLabelWrap.style.display = freeSquareCb.checked ? 'block' : 'none';
-    updateHint();
-  });
+  function syncFree() {
+    freeLabelEl.disabled = !freeSquareCb.checked;
+    document.getElementById('free-hint').textContent = freeSquareCb.checked
+      ? 'Text shown in the middle square'
+      : 'Off: all 25 squares come from your list';
+  }
+  freeSquareCb.addEventListener('change', () => { syncFree(); updateHint(); });
+  syncFree();
+
+  function stepCards(d) {
+    const v = parseInt(numCardsEl.value) || 1;
+    numCardsEl.value = Math.max(1, Math.min(200, v + d));
+  }
+  document.getElementById('cards-minus').addEventListener('click', () => stepCards(-1));
+  document.getElementById('cards-plus').addEventListener('click', () => stepCards(1));
+  numCardsEl.addEventListener('blur', () => stepCards(0));
 
   function updateHint() {
     const count = getItems().length;
