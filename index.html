@@ -309,6 +309,8 @@
     font-weight: 500;
   }
 
+  .card-name { display: none; }
+
   .card-num {
     text-align: right;
     font-size: 0.6rem;
@@ -327,10 +329,13 @@
     .page-wrap { padding: 0; max-width: none; }
     .cards-preview { display: block; }
 
+    /* One card per page, centered horizontally and vertically */
     .bingo-card {
-      width: max-content;
-      margin: 0 auto;
-      padding-top: 0.4in;
+      height: 10in;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       border: none;
       overflow: visible;
       page-break-after: always;
@@ -345,21 +350,29 @@
     /* 5 columns x 5 rows, each cell exactly 1.5in square (borders included) */
     .bingo-card { --line: 2px; }
 
-    .card-header,
+    /* Save ink: no BINGO header, no shaded free square */
+    .card-header { display: none; }
+
     .bingo-grid {
       grid-template-columns: repeat(5, 1.5in);
+      grid-auto-rows: 1.5in;
       width: 7.5in;
     }
-    .bingo-grid { grid-auto-rows: 1.5in; }
+    .bingo-cell:nth-child(-n+5) { border-top: var(--line) solid #000; }
 
-    .bingo-letter {
-      height: 0.65in;
-      font-size: 26pt;
-      padding: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #000;
+    .card-name {
+      display: block;
+      width: 7.5in;
+      margin-bottom: 0.25in;
+      font-size: 14pt;
+      color: #000;
+    }
+    .card-name::after {
+      content: '';
+      display: inline-block;
+      width: 5.8in;
+      margin-left: 0.1in;
+      border-bottom: 1pt solid #000;
     }
 
     .bingo-cell {
@@ -368,9 +381,10 @@
       padding: 7pt;
     }
 
-    .bingo-cell.free-square { background: #e0e0e0; }
+    .bingo-cell.free-square { background: none; }
 
     .card-num {
+      width: 7.5in;
       font-size: 8pt;
       color: #999;
       text-align: right;
@@ -406,7 +420,7 @@
         <label for="num-cards">Number of cards</label>
         <div class="stepper">
           <button type="button" id="cards-minus" aria-label="Fewer cards">&minus;</button>
-          <input type="number" id="num-cards" value="1" min="1" max="200" inputmode="numeric">
+          <input type="number" id="num-cards" value="4" min="1" max="200" inputmode="numeric">
           <button type="button" id="cards-plus" aria-label="More cards">+</button>
         </div>
       </div>
@@ -716,16 +730,33 @@
     opt.textContent = 'Survivor ' + n;
     survivorGroup.appendChild(opt);
   });
-  presetSelect.addEventListener('change', () => {
-    const m = /^survivor-(\d+)$/.exec(presetSelect.value);
-    const preset = presetSelect.value === 'survivor-generic' ? SURVIVOR_GENERIC
-                 : m ? SURVIVOR_SEASONS[m[1]] : null;
-    if (!preset) return;
+  function getPreset(name) {
+    if (name === 'survivor-generic') return SURVIVOR_GENERIC;
+    const m = /^survivor-(\d+)$/.exec(name);
+    return m ? SURVIVOR_SEASONS[m[1]] || null : null;
+  }
+
+  function applyPreset(name) {
+    const preset = getPreset(name);
+    if (!preset) return false;
+    presetSelect.value = name;
     itemsInput.value = preset.items.join('\n');
     freeLabelEl.value = preset.free || 'FREE';
     errorMsg.style.display = 'none';
+    return true;
+  }
+
+  // Keep the URL hash (e.g. #survivor-51) in sync so a preset can be shared as a link.
+  function setHash(name) {
+    history.replaceState(null, '', name ? '#' + name : location.pathname + location.search);
+  }
+
+  presetSelect.addEventListener('change', () => {
+    if (applyPreset(presetSelect.value)) setHash(presetSelect.value);
+    else setHash('');
   });
-  itemsInput.addEventListener('input', () => { presetSelect.value = ''; errorMsg.style.display = 'none'; });
+  window.addEventListener('hashchange', () => applyPreset(location.hash.slice(1)));
+  itemsInput.addEventListener('input', () => { presetSelect.value = ''; setHash(''); errorMsg.style.display = 'none'; });
   function syncFree() {
     freeLabelEl.disabled = !freeSquareCb.checked;
     itemsInput.placeholder = 'One item per line\nNeed at least ' + (freeSquareCb.checked ? 24 : 25) + ' items';
@@ -735,6 +766,7 @@
   }
   freeSquareCb.addEventListener('change', () => { syncFree(); errorMsg.style.display = 'none'; });
   syncFree();
+  applyPreset(location.hash.slice(1));
 
   function stepCards(d) {
     const v = parseInt(numCardsEl.value) || 1;
@@ -773,6 +805,11 @@
       hdr.appendChild(span);
     });
     card.appendChild(hdr);
+
+    const name = document.createElement('div');
+    name.className = 'card-name';
+    name.textContent = 'Name:';
+    card.appendChild(name);
 
     const grid = document.createElement('div');
     grid.className = 'bingo-grid';
