@@ -445,6 +445,7 @@
   itemsInput.addEventListener('input', updateHint);
   function syncFree() {
     freeLabelEl.disabled = !freeSquareCb.checked;
+    itemsInput.placeholder = 'Enter your items here\nOne item per line\nNeed at least ' + (freeSquareCb.checked ? 24 : 25) + ' items';
     document.getElementById('free-hint').textContent = freeSquareCb.checked
       ? 'Text shown in the middle square'
       : 'Off: all 25 squares come from your list';
