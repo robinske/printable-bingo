@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bingo Card Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: #f5f5f5;
+    color: #111;
+    min-height: 100vh;
+  }
+
+  /* Hidden by default — JS adds .visible to show on screen; print ignores this */
+  #preview-section { display: none; }
+  #preview-section.visible { display: block; }
+  #btn-print { display: none; }
+  #btn-print.visible { display: inline-block; }
+
+  /* ── SCREEN STYLES ── */
+  .page-wrap {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  header { margin-bottom: 36px; }
+
+  header h1 {
+    font-size: 1.6rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  header p {
+    margin-top: 4px;
+    color: #666;
+    font-size: 0.78rem;
+  }
+
+  .form-panel {
+    background: #fff;
+    border: 1px solid #ccc;
+    padding: 28px;
+    margin-bottom: 36px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 28px;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #555;
+  }
+
+  input[type="number"],
+  input[type="text"],
+  textarea {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.88rem;
+    background: #fff;
+    border: 1px solid #bbb;
+    padding: 8px 10px;
+    color: #111;
+    outline: none;
+  }
+
+  input[type="number"]:focus,
+  input[type="text"]:focus,
+  textarea:focus { border-color: #111; }
+
+  textarea {
+    resize: vertical;
+    min-height: 160px;
+    line-height: 1.6;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+  }
+
+  input[type="checkbox"] {
+    appearance: none;
+    width: 16px; height: 16px;
+    border: 1px solid #999;
+    background: #fff;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  input[type="checkbox"]:checked::after {
+    content: '✓';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    color: #111;
+    font-size: 11px;
+  }
+
+  .checkbox-row label {
+    font-size: 0.82rem;
+    text-transform: none;
+    letter-spacing: 0;
+    color: #111;
+    cursor: pointer;
+  }
+
+  .free-label-field { margin-top: 6px; }
+
+  .hint {
+    font-size: 0.7rem;
+    color: #888;
+    margin-top: 3px;
+  }
+
+  .btn-row {
+    margin-top: 24px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 9px 22px;
+    border: 1px solid #111;
+    cursor: pointer;
+    background: #fff;
+    color: #111;
+  }
+
+  button:hover { background: #111; color: #fff; }
+
+  .error-msg {
+    color: #c00;
+    font-size: 0.76rem;
+    margin-top: 10px;
+    display: none;
+  }
+
+  .section-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #888;
+    margin-bottom: 20px;
+  }
+
+  .cards-preview {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 28px;
+  }
+
+  /* ── BINGO CARD ── */
+  .bingo-card {
+    background: #fff;
+    border: 1px solid #000;
+    overflow: hidden;
+  }
+
+  .card-header {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .bingo-letter {
+    font-size: 1.1rem;
+    font-weight: 500;
+    text-align: center;
+    padding: 8px 4px;
+    background: #111;
+    color: #fff;
+    border-right: 1px solid #555;
+  }
+  .bingo-letter:last-child { border-right: none; }
+
+  .bingo-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-auto-rows: 1fr;
+    border-top: 1px solid #000;
+  }
+
+  .bingo-cell {
+    border-bottom: 1px solid #000;
+    border-right: 1px solid #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.5rem;
+    line-height: 1.25;
+    padding: 5px;
+    word-break: normal;
+    overflow-wrap: break-word;
+    hyphens: none;
+    overflow: hidden;
+  }
+  .bingo-cell:nth-child(5n+1) { border-left: 1px solid #000; }
+
+  .bingo-cell.free-square {
+    background: #e0e0e0;
+    font-weight: 500;
+  }
+
+  .card-num {
+    text-align: right;
+    font-size: 0.6rem;
+    color: #aaa;
+    padding: 4px 8px 8px;
+  }
+
+  /* ── PRINT ── */
+  @media print {
+    body { background: #fff; }
+
+    header, .form-panel, .section-label, .btn-row, .error-msg { display: none !important; }
+    #preview-section { display: block !important; }
+
+    .page-wrap { padding: 0; max-width: none; }
+    .cards-preview { display: block; }
+
+    .bingo-card {
+      width: 7in;
+      margin: 0.65in auto;
+      border: none;
+      overflow: visible;
+      page-break-after: always;
+      break-after: page;
+    }
+
+    .bingo-card:last-child {
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    /* Header row: 5 columns, each 1.4in wide */
+    .card-header {
+      display: grid;
+      grid-template-columns: repeat(5, 1.4in);
+      width: 7in;
+    }
+
+    .bingo-letter {
+      width: 1.4in;
+      height: 0.6in;
+      font-size: 22pt;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1pt solid #000;
+      border-right: none;
+      background: #000;
+      color: #fff;
+    }
+    .bingo-letter:last-child { border-right: 1pt solid #000; }
+
+    /* Grid: 5 columns x 5 rows, each cell exactly 1.4in square */
+    .bingo-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1.4in);
+      grid-auto-rows: 1.4in;
+      width: 7in;
+      border-top: none;
+    }
+
+    .bingo-cell {
+      width: 1.4in;
+      height: 1.4in;
+      border-bottom: 1pt solid #000;
+      border-right: 1pt solid #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 10pt;
+      line-height: 1.3;
+      padding: 6pt;
+      word-break: normal;
+      overflow-wrap: break-word;
+      hyphens: none;
+      overflow: hidden;
+    }
+    .bingo-cell:nth-child(5n+1) { border-left: 1pt solid #000; }
+    .bingo-cell:nth-child(-n+5) { border-top: 1pt solid #000; }
+
+    .bingo-cell.free-square {
+      background: #e0e0e0;
+      font-weight: 500;
+    }
+
+    .card-num {
+      font-size: 7pt;
+      color: #999;
+      text-align: right;
+      padding: 3pt 0 0;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-wrap">
+  <header>
+    <h1>Bingo Card Generator</h1>
+    <p>Enter items, configure options, and generate printable cards.</p>
+  </header>
+
+  <div class="form-panel">
+    <div class="form-grid">
+
+      <div class="field full">
+        <label for="items-input">Items — one per line</label>
+        <textarea id="items-input" placeholder="Enter your items here&#10;One item per line&#10;Need at least 24 items (with free square) or 25 (without)"></textarea>
+        <span class="hint" id="item-count-hint"></span>
+      </div>
+
+      <div class="field">
+        <label for="num-cards">Number of cards</label>
+        <input type="number" id="num-cards" value="1" min="1" max="200">
+      </div>
+
+      <div class="field">
+        <div class="checkbox-row">
+          <input type="checkbox" id="free-square" checked>
+          <label for="free-square">Free center square</label>
+        </div>
+        <div class="free-label-field" id="free-label-wrap">
+          <input type="text" id="free-label" value="FREE" placeholder="Free square label">
+        </div>
+      </div>
+
+    </div>
+
+    <div class="btn-row">
+      <button id="btn-generate">Generate</button>
+      <button id="btn-print">Print Cards</button>
+    </div>
+    <div class="error-msg" id="error-msg"></div>
+  </div>
+
+  <div id="preview-section">
+    <div class="section-label" id="preview-label"></div>
+    <div class="cards-preview" id="cards-container"></div>
+  </div>
+</div>
+
+<script>
+  const itemsInput     = document.getElementById('items-input');
+  const numCardsEl     = document.getElementById('num-cards');
+  const freeSquareCb   = document.getElementById('free-square');
+  const freeLabelEl    = document.getElementById('free-label');
+  const freeLabelWrap  = document.getElementById('free-label-wrap');
+  const btnGenerate    = document.getElementById('btn-generate');
+  const btnPrint       = document.getElementById('btn-print');
+  const errorMsg       = document.getElementById('error-msg');
+  const previewSection = document.getElementById('preview-section');
+  const cardsContainer = document.getElementById('cards-container');
+  const previewLabel   = document.getElementById('preview-label');
+  const itemCountHint  = document.getElementById('item-count-hint');
+
+  itemsInput.addEventListener('input', updateHint);
+  freeSquareCb.addEventListener('change', () => {
+    freeLabelWrap.style.display = freeSquareCb.checked ? 'block' : 'none';
+    updateHint();
+  });
+
+  function updateHint() {
+    const count = getItems().length;
+    const needed = freeSquareCb.checked ? 24 : 25;
+    itemCountHint.textContent = `${count} item${count !== 1 ? 's' : ''} — need at least ${needed}`;
+    itemCountHint.style.color = count >= needed ? '#2a7a2a' : '#c00';
+  }
+
+  function getItems() {
+    return itemsInput.value.split('\n').map(s => s.trim()).filter(Boolean);
+  }
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function makeCard(items, hasFree, freeLabel, cardNum) {
+    const needed = hasFree ? 24 : 25;
+    const picked = shuffle(items).slice(0, needed);
+
+    const card = document.createElement('div');
+    card.className = 'bingo-card';
+
+    const hdr = document.createElement('div');
+    hdr.className = 'card-header';
+    ['B','I','N','G','O'].forEach(l => {
+      const span = document.createElement('span');
+      span.className = 'bingo-letter';
+      span.textContent = l;
+      hdr.appendChild(span);
+    });
+    card.appendChild(hdr);
+
+    const grid = document.createElement('div');
+    grid.className = 'bingo-grid';
+    const cells = hasFree ? [...picked.slice(0,12), null, ...picked.slice(12)] : picked;
+
+    cells.forEach(text => {
+      const cell = document.createElement('div');
+      if (text === null) {
+        cell.className = 'bingo-cell free-square';
+        cell.textContent = freeLabel || 'FREE';
+      } else {
+        cell.className = 'bingo-cell';
+        cell.textContent = text;
+      }
+      grid.appendChild(cell);
+    });
+
+    card.appendChild(grid);
+
+    const num = document.createElement('div');
+    num.className = 'card-num';
+    num.textContent = `#${cardNum}`;
+    card.appendChild(num);
+
+    return card;
+  }
+
+  btnGenerate.addEventListener('click', () => {
+    errorMsg.style.display = 'none';
+    const items = getItems();
+    const hasFree = freeSquareCb.checked;
+    const freeLabel = freeLabelEl.value.trim() || 'FREE';
+    const numCards = Math.max(1, Math.min(200, parseInt(numCardsEl.value) || 1));
+    const needed = hasFree ? 24 : 25;
+
+    if (items.length < needed) {
+      errorMsg.textContent = `Need at least ${needed} items (you have ${items.length}).`;
+      errorMsg.style.display = 'block';
+      return;
+    }
+
+    cardsContainer.innerHTML = '';
+    for (let i = 1; i <= numCards; i++) {
+      cardsContainer.appendChild(makeCard(items, hasFree, freeLabel, i));
+    }
+
+    previewLabel.textContent = `${numCards} card${numCards !== 1 ? 's' : ''} generated`;
+    previewSection.classList.add('visible');
+    btnPrint.classList.add('visible');
+    previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  btnPrint.addEventListener('click', () => window.print());
+</script>
+</body>
+</html>
