@@ -77,6 +77,26 @@
     outline: none;
   }
 
+  select {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.88rem;
+    background: #fff;
+    border: 1px solid #bbb;
+    padding: 8px 10px;
+    color: #111;
+    outline: none;
+    max-width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    border-radius: 0;
+    padding-right: 40px;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23111' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+  }
+  select:focus { border-color: #111; }
+
   input[type="number"]:focus,
   input[type="text"]:focus,
   textarea:focus { border-color: #111; }
@@ -130,7 +150,6 @@
     height: 42px;
     border: 1px solid #bbb;
     background: #fff;
-    max-width: 320px;
   }
   .free-control:focus-within { border-color: #111; }
   .free-toggle {
@@ -206,6 +225,16 @@
   }
 
   button:hover { background: #111; color: #fff; }
+
+  #btn-generate {
+    flex: 1 1 100%;
+    font-size: 1.4rem;
+    padding: 26px 40px;
+    border-width: 3px;
+    background: #111;
+    color: #fff;
+  }
+  #btn-generate:hover { background: #fff; color: #111; }
 
   .error-msg {
     color: #c00;
@@ -388,6 +417,14 @@
     <div class="form-grid">
 
       <div class="field full">
+        <label for="preset-select">Preset</label>
+        <select id="preset-select">
+          <option value="">Custom (type your own)</option>
+          <optgroup label="Survivor" id="survivor-group"></optgroup>
+        </select>
+      </div>
+
+      <div class="field full">
         <label for="items-input">Items — one per line</label>
         <textarea id="items-input" placeholder="Enter your items here&#10;One item per line&#10;Need at least 24 items (with free square) or 25 (without)"></textarea>
         <span class="hint" id="item-count-hint"></span>
@@ -441,6 +478,55 @@
   const cardsContainer = document.getElementById('cards-container');
   const previewLabel   = document.getElementById('preview-label');
   const itemCountHint  = document.getElementById('item-count-hint');
+
+  // Survivor bingo presets, one per season. Add a new season by adding an entry.
+  const SURVIVOR_SEASONS = {
+    51: [
+      "\"Permanent uncertainty\"",
+      "References a past season/player",
+      "Mentions day number",
+      "Someone cries",
+      "Final 4 immunity winner does fire challenge",
+      "Final 2 not final 3",
+      "Slo mo b roll",
+      "Apply to be on Survivor ad",
+      "Hammock shot",
+      "\"Open era\"",
+      "Jeff: “That’s how you do it on Survivor”",
+      "Jeff: \"Dead last\"",
+      "Jeff: \"We got a showdown\"",
+      "Jeff: “You gotta dig deep”",
+      "Jeff: \"Come on in!\"",
+      "\"Million dollar decision\"",
+      "Talk of \"resumes\"",
+      "Zero vote finalist",
+      "\"Jury management\" mentioned",
+      "Jeff hugs a contestant",
+      "Eric is called a \"goat\"",
+      "\"Helicopter alliance\"",
+      "Mike wins immunity",
+      "Sharonda intimidates someone",
+      "J/S talk about how annoying Devin is being",
+      "Eric mentions Gina",
+      "Eric uses a film reference"
+    ]
+  };
+
+  const presetSelect = document.getElementById('preset-select');
+  const survivorGroup = document.getElementById('survivor-group');
+  Object.keys(SURVIVOR_SEASONS).sort((a, b) => b - a).forEach(n => {
+    const opt = document.createElement('option');
+    opt.value = 'survivor-' + n;
+    opt.textContent = 'Survivor ' + n;
+    survivorGroup.appendChild(opt);
+  });
+  presetSelect.addEventListener('change', () => {
+    const m = /^survivor-(\d+)$/.exec(presetSelect.value);
+    if (!m) return;
+    itemsInput.value = SURVIVOR_SEASONS[m[1]].join('\n');
+    updateHint();
+  });
+  itemsInput.addEventListener('input', () => { presetSelect.value = ''; });
 
   itemsInput.addEventListener('input', updateHint);
   function syncFree() {
