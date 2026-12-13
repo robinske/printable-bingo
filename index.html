@@ -377,25 +377,30 @@
 
   /* ── PRINT ── */
   @media print {
-    @page { size: letter; margin: 0.4in; }
+    /* Zero page margin also hides the browser's own header/footer (URL, date, page #) */
+    @page { size: letter; margin: 0; }
     body { background: #fff; min-height: 0; }
 
     header, .form-panel, .section-label, .btn-row, .error-msg { display: none !important; }
     #preview-section { display: block !important; }
 
-    .page-wrap { padding: 0; max-width: none; }
+    .page-wrap { padding: 0; max-width: none; margin: 0; }
     .cards-preview { display: block; }
 
+    /* Lay the document out at the full page width even when the browser's
+       screen viewport is narrower (e.g. iOS Safari on a phone), so the cards are
+       centered in a container that is as wide as the page, not clipped. */
+    html, body { width: 8.5in; min-width: 8.5in; margin: 0 auto; }
+    .page-wrap, .cards-preview, #preview-section { width: 8.5in; min-width: 8.5in; }
+
     /* One card per page, centered horizontally and vertically.
-       Everything is sized from --w (the card width) rather than fixed inches, so
-       the layout also fits when a browser lays the page out at a narrow viewport
-       width before printing (e.g. iOS Safari): 7.5in on a Letter page, less if
-       the page is narrower. */
+       Sizes derive from --w (the card width, 7.5in on a Letter page). */
     .bingo-card {
-      --w: min(7.5in, 100vw);
+      --w: 7.5in;
       --line: max(1px, calc(var(--w) / 360));
       max-width: none;
-      height: calc(var(--w) * 1.3);
+      width: 8.5in;
+      height: 10.9in;
       display: flex;
       flex-direction: column;
       align-items: center;
