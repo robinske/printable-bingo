@@ -101,6 +101,19 @@
     line-height: 1.6;
   }
 
+  .label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .link-btn {
+    padding: 4px 0 4px 12px;
+    border: none;
+    background: none;
+    color: #555;
+    font-size: 0.72rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .link-btn:hover { background: none; color: #111; }
+  .items-wrap.expanded textarea { height: 70vh; max-height: 640px; }
+
   /* Items box with a line-number gutter (numbers count items, skipping blank lines) */
   .items-wrap {
     position: relative;
@@ -357,6 +370,7 @@
     .page-wrap { padding: 24px 16px 48px; }
     .form-panel { padding: 18px; }
     .form-grid { grid-template-columns: minmax(0, 1fr); }
+    textarea { min-height: 240px; }
     header h1 { font-size: 1.25rem; }
     #btn-generate, #btn-print { font-size: 1.1rem; padding: 20px 16px; }
   }
@@ -457,7 +471,10 @@
       </div>
 
       <div class="field full">
-        <label for="items-input" id="items-label">Items</label>
+        <div class="label-row">
+          <label for="items-input" id="items-label">Items</label>
+          <button type="button" class="link-btn" id="items-expand" aria-expanded="false">Expand</button>
+        </div>
         <div class="items-wrap">
           <div class="item-numbers" id="item-numbers" aria-hidden="true"></div>
           <textarea id="items-input" wrap="off"></textarea>
@@ -826,6 +843,15 @@
   document.getElementById('cards-minus').addEventListener('click', () => stepCards(-1));
   document.getElementById('cards-plus').addEventListener('click', () => stepCards(1));
   numCardsEl.addEventListener('blur', () => stepCards(0));
+
+  const itemsWrap = document.querySelector('.items-wrap');
+  const expandBtn = document.getElementById('items-expand');
+  expandBtn.addEventListener('click', () => {
+    const open = itemsWrap.classList.toggle('expanded');
+    itemsInput.style.height = '';
+    expandBtn.textContent = open ? 'Collapse' : 'Expand';
+    expandBtn.setAttribute('aria-expanded', open);
+  });
 
   function updateNumbers() {
     let n = 0;
