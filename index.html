@@ -386,10 +386,16 @@
     .page-wrap { padding: 0; max-width: none; }
     .cards-preview { display: block; }
 
-    /* One card per page, centered horizontally and vertically */
+    /* One card per page, centered horizontally and vertically.
+       Everything is sized from --w (the card width) rather than fixed inches, so
+       the layout also fits when a browser lays the page out at a narrow viewport
+       width before printing (e.g. iOS Safari): 7.5in on a Letter page, less if
+       the page is narrower. */
     .bingo-card {
+      --w: min(7.5in, 100vw);
+      --line: max(1px, calc(var(--w) / 360));
       max-width: none;
-      height: 10in;
+      height: calc(var(--w) * 1.3);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -405,49 +411,47 @@
       break-after: avoid;
     }
 
-    /* 5 columns x 5 rows, each cell exactly 1.5in square (borders included) */
-    .bingo-card { --line: 2px; }
-
     /* Save ink: no BINGO header, no shaded free square */
     .card-header { display: none; }
 
+    /* 5 columns x 5 rows of square cells (borders included) */
     .bingo-grid {
-      grid-template-columns: repeat(5, 1.5in);
-      grid-auto-rows: 1.5in;
-      width: 7.5in;
+      grid-template-columns: repeat(5, calc(var(--w) / 5));
+      grid-auto-rows: calc(var(--w) / 5);
+      width: var(--w);
     }
     .bingo-cell:nth-child(-n+5) { border-top: var(--line) solid #000; }
 
     .card-name {
-      display: block;
-      width: 7.5in;
-      margin-bottom: 0.25in;
-      font-size: 14pt;
+      display: flex;
+      align-items: flex-end;
+      width: var(--w);
+      margin-bottom: calc(var(--w) / 30);
+      font-size: calc(var(--w) / 38);
       color: #000;
     }
     .card-name::after {
       content: '';
-      display: inline-block;
-      width: 5.8in;
-      margin-left: 0.1in;
-      border-bottom: 1pt solid #000;
+      flex: 1;
+      margin-left: 0.5em;
+      border-bottom: var(--line) solid #000;
     }
 
     .bingo-cell {
       aspect-ratio: auto;
-      font-size: 12pt;
+      font-size: calc(var(--w) / 45);
       line-height: 1.3;
-      padding: 7pt;
+      padding: calc(var(--w) / 100);
     }
 
     .bingo-cell.free-square { background: none; }
 
     .card-num {
-      width: 7.5in;
-      font-size: 8pt;
+      width: var(--w);
+      font-size: calc(var(--w) / 66);
       color: #999;
       text-align: right;
-      padding: 3pt 0 0;
+      padding: calc(var(--w) / 180) 0 0;
     }
   }
 </style>
