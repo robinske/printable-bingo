@@ -36,12 +36,6 @@
     letter-spacing: 0.04em;
   }
 
-  header p {
-    margin-top: 4px;
-    color: #666;
-    font-size: 0.78rem;
-  }
-
   .form-panel {
     background: #fff;
     border: 1px solid #ccc;
@@ -389,8 +383,7 @@
 
 <div class="page-wrap">
   <header>
-    <h1>Bingo Card Generator</h1>
-    <p>Enter items, configure options, and generate printable cards.</p>
+    <h1>Printable Bingo Card Generator</h1>
   </header>
 
   <div class="form-panel">
@@ -405,9 +398,8 @@
       </div>
 
       <div class="field full">
-        <label for="items-input">Items — one per line</label>
-        <textarea id="items-input" placeholder="Enter your items here&#10;One item per line&#10;Need at least 24 items (with free square) or 25 (without)"></textarea>
-        <span class="hint" id="item-count-hint"></span>
+        <label for="items-input">Items</label>
+        <textarea id="items-input"></textarea>
       </div>
 
       <div class="field">
@@ -417,18 +409,17 @@
           <input type="number" id="num-cards" value="1" min="1" max="200" inputmode="numeric">
           <button type="button" id="cards-plus" aria-label="More cards">+</button>
         </div>
-        <span class="hint">1&ndash;200, one card per page</span>
       </div>
 
       <div class="field">
-        <label for="free-label">Free center square</label>
+        <label for="free-label">Free space?</label>
         <div class="free-control">
           <label class="free-toggle" for="free-square">
             <input type="checkbox" id="free-square" checked> Include
           </label>
           <input type="text" id="free-label" value="FREE" placeholder="Label" aria-label="Free square label">
         </div>
-        <span class="hint" id="free-hint">Text shown in the middle square</span>
+        <span class="hint" id="free-hint"></span>
       </div>
 
     </div>
@@ -457,244 +448,260 @@
   const previewSection = document.getElementById('preview-section');
   const cardsContainer = document.getElementById('cards-container');
   const previewLabel   = document.getElementById('preview-label');
-  const itemCountHint  = document.getElementById('item-count-hint');
 
   // Generic Survivor squares that show up every season (not tied to any person).
-  const SURVIVOR_GENERIC = [
-    "References a past season/player",
-    "Mentions day number",
-    "Someone cries",
-    "Final 4 immunity winner does fire challenge",
-    "Slo mo b roll",
-    "Hammock shot",
-    "Apply to be on Survivor ad",
-    "Practicing fire making",
-    "Flashback to an earlier season",
-    "Blindside",
-    "New twist / advantage",
-    "Idol is found",
-    "Idol is played",
-    "Fake idol is played",
-    "Medivac",
-    "\"Showmance\"",
-    "Someone is labeled a \"goat\"",
-    "Talk of \"resumes\"",
-    "Someone mentions luck or misfortune",
-    "Zero vote finalist",
-    "\"Jury management\" mentioned",
-    "Bitter juror comment",
-    "Finalist apologizes to juror",
-    "Mis-spelled vote",
-    "\"Outwit, outplay, outlast\" mentioned",
-    "\"My #1\"",
-    "Jeff: \"That's how you do it on Survivor\"",
-    "Jeff: \"Dead last\"",
-    "Jeff: \"We got a showdown\"",
-    "Jeff: \"You gotta dig deep\"",
-    "Jeff: \"Come on in!\"",
-    "Jeff: \"Million dollar decision\"",
-    "Jeff hugs a contestant",
-    "Jeff kicks someone when they're down"
-  ];
-
-  // Survivor bingo presets, one per season. Add a new season by adding an entry.
-  const SURVIVOR_SEASONS = {
-    51: [
-      "\"Permanent uncertainty\"",
+  const SURVIVOR_GENERIC = {
+    items: [
       "References a past season/player",
       "Mentions day number",
       "Someone cries",
       "Final 4 immunity winner does fire challenge",
-      "Final 2 not final 3",
       "Slo mo b roll",
-      "Apply to be on Survivor ad",
       "Hammock shot",
-      "\"Open era\"",
-      "Jeff: “That’s how you do it on Survivor”",
-      "Jeff: \"Dead last\"",
-      "Jeff: \"We got a showdown\"",
-      "Jeff: “You gotta dig deep”",
-      "Jeff: \"Come on in!\"",
-      "\"Million dollar decision\"",
-      "Talk of \"resumes\"",
-      "Zero vote finalist",
-      "\"Jury management\" mentioned",
-      "Jeff hugs a contestant",
-      "Eric is called a \"goat\"",
-      "\"Helicopter alliance\"",
-      "Mike wins immunity",
-      "Sharonda intimidates someone",
-      "J/S talk about how annoying Devin is being",
-      "Eric mentions Gina",
-      "Eric uses a film reference"
-    ],
-    50: [
-      "\"In the hands of the fans\" / \"The fans voted\"",
+      "Apply to be on Survivor ad",
+      "Practicing fire making",
       "Flashback to an earlier season",
-      "Celebrity mention or appearance",
-      "Mentions day number",
-      "\"TMTMTL R-I-Z-G-O-D\"",
-      "Jeff goes on a wild journey in the transition to live tribal",
-      "Jeff: “You gotta dig deep”",
-      "Someone cries",
-      "Final 4 immunity winner does fire challenge",
-      "Slo mo b roll",
-      "\"Mr. Jeff\"",
-      "Contestant mentions past season trauma",
-      "Apply to be on Survivor ad",
-      "Hammock shot",
-      "Jeff: “That’s how you do it on Survivor”",
-      "\"2 million dollar decision\"",
-      "Rizo doesn't play his idol",
-      "Talk of \"resumes\"",
-      "Joe talks honor & integrity",
-      "Tiff is right but no one listens to her",
-      "Zero vote finalist",
-      "Someone is labeled a \"goat\"",
-      "\"Jury management\" mentioned",
-      "Jeff hugs a contestant",
-      "\"Come on in!\""
-    ],
-    49: [
-      "“Come on in”",
-      "Jeff: “million dollar decision”",
-      "Jeff: “You gotta dig deep”",
-      "Jeff: “That’s how you do it on Survivor”",
-      "Jeff: \"Dead last\"",
-      "Jeff: \"We got a showdown\"",
-      "References a past season/player",
-      "Someone cries",
-      "Practicing fire making",
-      "Final 4 immunity winner does fire challenge",
-      "Jeff kicks someone when they're down",
-      "Slo mo b roll",
-      "Mentions day number",
-      "Someone mentions luck or misfortune",
-      "Bitter juror",
-      "“Outwit outplay outlast” mentioned",
-      "Jeff hugs a contestant",
-      "Ad or reference to Survivor 50",
-      "\"Uncle Jeff\"",
-      "Gen Z slang: \"fire\" \"cooked\" \"cinema\"",
-      "Rizzo refers to himself in the 3rd person",
-      "Sage acts out of spite",
-      "Sophi talks about loyalty",
-      "Mentions their survivor \"resume\"",
-      "Savannah wins immunity",
-      "Kristina talks about wanting Savannah out"
-    ],
-    48: [
-      "“Come on in”",
-      "Jeff: “million dollar decision”",
-      "Jeff: “You gotta dig deep”",
-      "Jeff: “That’s how you do it on Survivor”",
-      "Jeff: \"Dead last\"",
-      "Jeff: \"We got a showdown\"",
-      "Jeff mentions \"club condo\"",
-      "References a past season/player",
-      "Someone cries",
-      "Practicing fire making",
-      "Final 4 immunity winner does fire challenge",
-      "Jeff kicks someone when they're down",
-      "Slo mo b roll",
-      "Mentions day number",
-      "Someone mentions luck or misfortune",
-      "Finalist apologies to juror",
-      "Bitter juror",
-      "“Outwit outplay outlast” mentioned",
-      "Mis-Spelled Vote",
-      "Jeff hugs a contestant",
-      "Ad or reference to Survivor 50",
-      "Gaston looks scorned",
-      "Joe wins immunity",
-      "Eva plays an advantage and it matters",
-      "Kyle/Kamilla secret revealed in final tribal",
-      "Argument during the after show"
-    ],
-    47: [
-      "“Come on in”",
-      "Jeff: “million dollar decision”",
-      "Jeff: “You gotta dig deep”",
-      "Jeff: “That’s how you do it on Survivor”",
-      "Jeff: \"Dead last\"",
-      "Jeff: \"We got a showdown\"",
-      "Jeff mentions \"community\"",
-      "References a past season/player",
-      "Someone cries",
-      "New twist / advantage / etc.",
-      "Practicing fire making",
-      "Final 4 immunity winner does fire challenge",
-      "Jeff kicks someone when they're down",
-      "Slo mo b roll",
-      "Mentions day number",
-      "\"Project Italy\"",
-      "Rachel solves a puzzle",
-      "Sam tries a new food at the final breakfast",
-      "Sue has dirt on her face",
-      "Someone mentions luck or misfortune",
-      "Finalist apologies to juror",
-      "“Outwit outplay outlast” mentioned",
-      "Mis-Spelled Vote",
-      "Jeff hugs a contestant",
-      "That bad Johnny Depp cologne ad"
-    ],
-    46: [
-      "“my #1”",
-      "Jeff: “million dollar decision”",
-      "Jeff: “You gotta dig deep”",
-      "Jeff: “That’s how you do it on Survivor”",
-      "Jeff: \"Dead last\"",
-      "Jeff: \"We got a showdown\"",
-      "Jeff mentions popcorn",
-      "Q-skirt",
-      "Idol is actually fucking played",
-      "Bitter juror comment (no question)",
-      "References a past season/player",
-      "Someone cries",
-      "New twist / advantage",
       "Blindside",
-      "Practicing fire making",
-      "Final 4 immunity winner does fire challenge",
-      "Jeff kicks someone when they're down",
-      "Slo mo b roll",
-      "Mentions day number",
-      "Liz talks about her allergies",
-      "Ben makes a music analogy or vocal guitar sound",
-      "Charlie mentions Taylor Swift",
-      "Maria wins a challenge",
-      "Kenzie does a gaping mouth shock face"
-    ],
-    45: [
-      "“Showmance”",
-      "Austin references a sandwich",
-      "Dee talks about her family",
-      "Julie wins immunity",
-      "“my #1”",
-      "“Lawyer”",
-      "Jeff: “million dollar decision”",
-      "Jeff: “You gotta dig deep”",
-      "Jeff: “That’s how you do it on Survivor”",
+      "New twist / advantage",
       "Idol is found",
       "Idol is played",
       "Fake idol is played",
-      "Bitter juror comment (no question)",
-      "References a past season/player",
-      "Someone cries",
-      "Finalist apologies to juror",
-      "“Outwit outplay outlast” mentioned 3 times",
-      "Mis-Spelled Vote",
-      "New twist / advantage",
-      "Something from old-era survivor returns",
       "Medivac",
-      "Blindside",
-      "Practicing fire making",
-      "Final 4 immunity winner does fire challenge",
-      "Dead last",
-      "We got a showdown",
-      "Jeff kicks someone when they're down",
-      "Slo mo b roll",
-      "Mentions day number"
+      "\"Showmance\"",
+      "Someone is labeled a \"goat\"",
+      "Talk of \"resumes\"",
+      "Someone mentions luck or misfortune",
+      "Zero vote finalist",
+      "\"Jury management\" mentioned",
+      "Bitter juror comment",
+      "Finalist apologizes to juror",
+      "Mis-spelled vote",
+      "\"Outwit, outplay, outlast\" mentioned",
+      "\"My #1\"",
+      "Jeff: \"That's how you do it on Survivor\"",
+      "Jeff: \"Dead last\"",
+      "Jeff: \"We got a showdown\"",
+      "Jeff: \"You gotta dig deep\"",
+      "Jeff: \"Come on in!\"",
+      "Jeff: \"Million dollar decision\"",
+      "Jeff hugs a contestant",
+      "Jeff kicks someone when they're down"
     ]
+  };
+
+  // Survivor bingo presets, one per season. Add a new season by adding an entry.
+  // Each preset: { items: [...], free: 'optional free space label' }
+  const SURVIVOR_SEASONS = {
+    51: {
+      free: "\"Permanent uncertainty\"",
+      items: [
+        "References a past season/player",
+        "Mentions day number",
+        "Someone cries",
+        "Final 4 immunity winner does fire challenge",
+        "Final 2 not final 3",
+        "Slo mo b roll",
+        "Apply to be on Survivor ad",
+        "Hammock shot",
+        "\"Open era\"",
+        "Jeff: “That’s how you do it on Survivor”",
+        "Jeff: \"Dead last\"",
+        "Jeff: \"We got a showdown\"",
+        "Jeff: “You gotta dig deep”",
+        "Jeff: \"Come on in!\"",
+        "\"Million dollar decision\"",
+        "Talk of \"resumes\"",
+        "Zero vote finalist",
+        "\"Jury management\" mentioned",
+        "Jeff hugs a contestant",
+        "Eric is called a \"goat\"",
+        "\"Helicopter alliance\"",
+        "Mike wins immunity",
+        "Sharonda intimidates someone",
+        "J/S talk about how annoying Devin is being",
+        "Eric mentions Gina",
+        "Eric uses a film reference"
+      ]
+    },
+    50: {
+      items: [
+        "\"In the hands of the fans\" / \"The fans voted\"",
+        "Flashback to an earlier season",
+        "Celebrity mention or appearance",
+        "Mentions day number",
+        "\"TMTMTL R-I-Z-G-O-D\"",
+        "Jeff goes on a wild journey in the transition to live tribal",
+        "Jeff: “You gotta dig deep”",
+        "Someone cries",
+        "Final 4 immunity winner does fire challenge",
+        "Slo mo b roll",
+        "\"Mr. Jeff\"",
+        "Contestant mentions past season trauma",
+        "Apply to be on Survivor ad",
+        "Hammock shot",
+        "Jeff: “That’s how you do it on Survivor”",
+        "\"2 million dollar decision\"",
+        "Rizo doesn't play his idol",
+        "Talk of \"resumes\"",
+        "Joe talks honor & integrity",
+        "Tiff is right but no one listens to her",
+        "Zero vote finalist",
+        "Someone is labeled a \"goat\"",
+        "\"Jury management\" mentioned",
+        "Jeff hugs a contestant",
+        "\"Come on in!\""
+      ]
+    },
+    49: {
+      items: [
+        "“Come on in”",
+        "Jeff: “million dollar decision”",
+        "Jeff: “You gotta dig deep”",
+        "Jeff: “That’s how you do it on Survivor”",
+        "Jeff: \"Dead last\"",
+        "Jeff: \"We got a showdown\"",
+        "References a past season/player",
+        "Someone cries",
+        "Practicing fire making",
+        "Final 4 immunity winner does fire challenge",
+        "Jeff kicks someone when they're down",
+        "Slo mo b roll",
+        "Mentions day number",
+        "Someone mentions luck or misfortune",
+        "Bitter juror",
+        "“Outwit outplay outlast” mentioned",
+        "Jeff hugs a contestant",
+        "Ad or reference to Survivor 50",
+        "\"Uncle Jeff\"",
+        "Gen Z slang: \"fire\" \"cooked\" \"cinema\"",
+        "Rizzo refers to himself in the 3rd person",
+        "Sage acts out of spite",
+        "Sophi talks about loyalty",
+        "Mentions their survivor \"resume\"",
+        "Savannah wins immunity",
+        "Kristina talks about wanting Savannah out"
+      ]
+    },
+    48: {
+      items: [
+        "“Come on in”",
+        "Jeff: “million dollar decision”",
+        "Jeff: “You gotta dig deep”",
+        "Jeff: “That’s how you do it on Survivor”",
+        "Jeff: \"Dead last\"",
+        "Jeff: \"We got a showdown\"",
+        "Jeff mentions \"club condo\"",
+        "References a past season/player",
+        "Someone cries",
+        "Practicing fire making",
+        "Final 4 immunity winner does fire challenge",
+        "Jeff kicks someone when they're down",
+        "Slo mo b roll",
+        "Mentions day number",
+        "Someone mentions luck or misfortune",
+        "Finalist apologies to juror",
+        "Bitter juror",
+        "“Outwit outplay outlast” mentioned",
+        "Mis-Spelled Vote",
+        "Jeff hugs a contestant",
+        "Ad or reference to Survivor 50",
+        "Gaston looks scorned",
+        "Joe wins immunity",
+        "Eva plays an advantage and it matters",
+        "Kyle/Kamilla secret revealed in final tribal",
+        "Argument during the after show"
+      ]
+    },
+    47: {
+      items: [
+        "“Come on in”",
+        "Jeff: “million dollar decision”",
+        "Jeff: “You gotta dig deep”",
+        "Jeff: “That’s how you do it on Survivor”",
+        "Jeff: \"Dead last\"",
+        "Jeff: \"We got a showdown\"",
+        "Jeff mentions \"community\"",
+        "References a past season/player",
+        "Someone cries",
+        "New twist / advantage / etc.",
+        "Practicing fire making",
+        "Final 4 immunity winner does fire challenge",
+        "Jeff kicks someone when they're down",
+        "Slo mo b roll",
+        "Mentions day number",
+        "\"Project Italy\"",
+        "Rachel solves a puzzle",
+        "Sam tries a new food at the final breakfast",
+        "Sue has dirt on her face",
+        "Someone mentions luck or misfortune",
+        "Finalist apologies to juror",
+        "“Outwit outplay outlast” mentioned",
+        "Mis-Spelled Vote",
+        "Jeff hugs a contestant",
+        "That bad Johnny Depp cologne ad"
+      ]
+    },
+    46: {
+      items: [
+        "“my #1”",
+        "Jeff: “million dollar decision”",
+        "Jeff: “You gotta dig deep”",
+        "Jeff: “That’s how you do it on Survivor”",
+        "Jeff: \"Dead last\"",
+        "Jeff: \"We got a showdown\"",
+        "Jeff mentions popcorn",
+        "Q-skirt",
+        "Idol is actually fucking played",
+        "Bitter juror comment (no question)",
+        "References a past season/player",
+        "Someone cries",
+        "New twist / advantage",
+        "Blindside",
+        "Practicing fire making",
+        "Final 4 immunity winner does fire challenge",
+        "Jeff kicks someone when they're down",
+        "Slo mo b roll",
+        "Mentions day number",
+        "Liz talks about her allergies",
+        "Ben makes a music analogy or vocal guitar sound",
+        "Charlie mentions Taylor Swift",
+        "Maria wins a challenge",
+        "Kenzie does a gaping mouth shock face"
+      ]
+    },
+    45: {
+      items: [
+        "“Showmance”",
+        "Austin references a sandwich",
+        "Dee talks about her family",
+        "Julie wins immunity",
+        "“my #1”",
+        "“Lawyer”",
+        "Jeff: “million dollar decision”",
+        "Jeff: “You gotta dig deep”",
+        "Jeff: “That’s how you do it on Survivor”",
+        "Idol is found",
+        "Idol is played",
+        "Fake idol is played",
+        "Bitter juror comment (no question)",
+        "References a past season/player",
+        "Someone cries",
+        "Finalist apologies to juror",
+        "“Outwit outplay outlast” mentioned 3 times",
+        "Mis-Spelled Vote",
+        "New twist / advantage",
+        "Something from old-era survivor returns",
+        "Medivac",
+        "Blindside",
+        "Practicing fire making",
+        "Final 4 immunity winner does fire challenge",
+        "Dead last",
+        "We got a showdown",
+        "Jeff kicks someone when they're down",
+        "Slo mo b roll",
+        "Mentions day number"
+      ]
+    }
   };
 
   const presetSelect = document.getElementById('preset-select');
@@ -711,22 +718,22 @@
   });
   presetSelect.addEventListener('change', () => {
     const m = /^survivor-(\d+)$/.exec(presetSelect.value);
-    if (presetSelect.value === 'survivor-generic') itemsInput.value = SURVIVOR_GENERIC.join('\n');
-    else if (m) itemsInput.value = SURVIVOR_SEASONS[m[1]].join('\n');
-    else return;
-    updateHint();
+    const preset = presetSelect.value === 'survivor-generic' ? SURVIVOR_GENERIC
+                 : m ? SURVIVOR_SEASONS[m[1]] : null;
+    if (!preset) return;
+    itemsInput.value = preset.items.join('\n');
+    freeLabelEl.value = preset.free || 'FREE';
+    errorMsg.style.display = 'none';
   });
-  itemsInput.addEventListener('input', () => { presetSelect.value = ''; });
-
-  itemsInput.addEventListener('input', updateHint);
+  itemsInput.addEventListener('input', () => { presetSelect.value = ''; errorMsg.style.display = 'none'; });
   function syncFree() {
     freeLabelEl.disabled = !freeSquareCb.checked;
-    itemsInput.placeholder = 'Enter your items here\nOne item per line\nNeed at least ' + (freeSquareCb.checked ? 24 : 25) + ' items';
+    itemsInput.placeholder = 'One item per line\nNeed at least ' + (freeSquareCb.checked ? 24 : 25) + ' items';
     document.getElementById('free-hint').textContent = freeSquareCb.checked
-      ? 'Text shown in the middle square'
-      : 'Off: all 25 squares come from your list';
+      ? 'Customize the free space text ^'
+      : 'Center square is random';
   }
-  freeSquareCb.addEventListener('change', () => { syncFree(); updateHint(); });
+  freeSquareCb.addEventListener('change', () => { syncFree(); errorMsg.style.display = 'none'; });
   syncFree();
 
   function stepCards(d) {
@@ -736,13 +743,6 @@
   document.getElementById('cards-minus').addEventListener('click', () => stepCards(-1));
   document.getElementById('cards-plus').addEventListener('click', () => stepCards(1));
   numCardsEl.addEventListener('blur', () => stepCards(0));
-
-  function updateHint() {
-    const count = getItems().length;
-    const needed = freeSquareCb.checked ? 24 : 25;
-    itemCountHint.textContent = `${count} item${count !== 1 ? 's' : ''} — need at least ${needed}`;
-    itemCountHint.style.color = count >= needed ? '#2a7a2a' : '#c00';
-  }
 
   function getItems() {
     return itemsInput.value.split('\n').map(s => s.trim()).filter(Boolean);
