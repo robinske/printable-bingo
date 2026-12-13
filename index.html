@@ -101,6 +101,38 @@
     line-height: 1.6;
   }
 
+  /* Items box with a line-number gutter (numbers count items, skipping blank lines) */
+  .items-wrap {
+    position: relative;
+    border: 1px solid #bbb;
+    background: #fff;
+  }
+  .items-wrap:focus-within { border-color: #111; }
+  .items-wrap textarea {
+    display: block;
+    width: 100%;
+    padding-left: 54px;
+    border: none;
+    white-space: pre;
+    overflow-wrap: normal;
+  }
+  .item-numbers {
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+    width: 44px; /* matches the stepper's minus button so the divider lines up */
+    font-family: 'DM Mono', monospace;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    padding: 8px 8px;
+    text-align: right;
+    color: #999;
+    background: #f7f7f7;
+    border-right: 1px solid #e2e2e2;
+    white-space: pre;
+    overflow: hidden;
+    user-select: none;
+  }
+
   .form-grid { align-items: start; }
 
   /* Number stepper: [ - | 1 | + ] */
@@ -412,8 +444,11 @@
       </div>
 
       <div class="field full">
-        <label for="items-input">Items</label>
-        <textarea id="items-input"></textarea>
+        <label for="items-input" id="items-label">Items</label>
+        <div class="items-wrap">
+          <div class="item-numbers" id="item-numbers" aria-hidden="true"></div>
+          <textarea id="items-input" wrap="off"></textarea>
+        </div>
       </div>
 
       <div class="field">
@@ -453,6 +488,7 @@
 
 <script>
   const itemsInput     = document.getElementById('items-input');
+  const itemNumbers    = document.getElementById('item-numbers');
   const numCardsEl     = document.getElementById('num-cards');
   const freeSquareCb   = document.getElementById('free-square');
   const freeLabelEl    = document.getElementById('free-label');
@@ -741,6 +777,7 @@
     if (!preset) return false;
     presetSelect.value = name;
     itemsInput.value = preset.items.join('\n');
+    updateNumbers();
     freeLabelEl.value = preset.free || 'FREE';
     errorMsg.style.display = 'none';
     return true;
@@ -756,9 +793,10 @@
     else setHash('');
   });
   window.addEventListener('hashchange', () => applyPreset(location.hash.slice(1)));
-  itemsInput.addEventListener('input', () => { presetSelect.value = ''; setHash(''); errorMsg.style.display = 'none'; });
+  itemsInput.addEventListener('input', () => { updateNumbers(); presetSelect.value = ''; setHash(''); errorMsg.style.display = 'none'; });
   function syncFree() {
     freeLabelEl.disabled = !freeSquareCb.checked;
+    document.getElementById('items-label').textContent = 'Items (' + (freeSquareCb.checked ? 24 : 25) + ' minimum)';
     itemsInput.placeholder = 'One item per line\nNeed at least ' + (freeSquareCb.checked ? 24 : 25) + ' items';
     document.getElementById('free-hint').textContent = freeSquareCb.checked
       ? 'Customize the free space text ^'
@@ -775,6 +813,14 @@
   document.getElementById('cards-minus').addEventListener('click', () => stepCards(-1));
   document.getElementById('cards-plus').addEventListener('click', () => stepCards(1));
   numCardsEl.addEventListener('blur', () => stepCards(0));
+
+  function updateNumbers() {
+    let n = 0;
+    itemNumbers.textContent = itemsInput.value.split('\n').map(l => l.trim() ? ++n : '').join('\n') || '1';
+    itemNumbers.scrollTop = itemsInput.scrollTop;
+  }
+  itemsInput.addEventListener('scroll', () => { itemNumbers.scrollTop = itemsInput.scrollTop; });
+  updateNumbers();
 
   function getItems() {
     return itemsInput.value.split('\n').map(s => s.trim()).filter(Boolean);
