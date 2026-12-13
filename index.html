@@ -19,7 +19,7 @@
   #preview-section { display: none; }
   #preview-section.visible { display: block; }
   #btn-print { display: none; }
-  #btn-print.visible { display: inline-block; }
+  #btn-print.visible { display: block; }
 
   /* ── SCREEN STYLES ── */
   .page-wrap {
@@ -236,6 +236,13 @@
   }
   #btn-generate:hover { background: #fff; color: #111; }
 
+  #btn-print {
+    flex: 1 1 100%;
+    font-size: 1.4rem;
+    padding: 26px 40px;
+    border-width: 3px;
+  }
+
   .error-msg {
     color: #c00;
     font-size: 0.76rem;
@@ -257,17 +264,23 @@
     gap: 28px;
   }
 
-  /* ── BINGO CARD ── */
+  /* ── BINGO CARD ──
+     Lines are plain cell borders (right + bottom, plus left on column 1), all
+     the same width, so every line renders identically. */
   .bingo-card {
+    --line: 1px;
     background: #fff;
-    border: 1px solid #000;
     overflow: hidden;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
-  .card-header {
+  .card-header,
+  .bingo-grid {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
+  .bingo-grid { grid-auto-rows: 1fr; }
 
   .bingo-letter {
     font-size: 1.1rem;
@@ -276,20 +289,13 @@
     padding: 8px 4px;
     background: #111;
     color: #fff;
-    border-right: 1px solid #555;
-  }
-  .bingo-letter:last-child { border-right: none; }
-
-  .bingo-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    grid-auto-rows: 1fr;
-    border-top: 1px solid #000;
   }
 
   .bingo-cell {
-    border-bottom: 1px solid #000;
-    border-right: 1px solid #000;
+    box-sizing: border-box;
+    background: #fff;
+    border-right: var(--line) solid #000;
+    border-bottom: var(--line) solid #000;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -302,7 +308,7 @@
     hyphens: none;
     overflow: hidden;
   }
-  .bingo-cell:nth-child(5n+1) { border-left: 1px solid #000; }
+  .bingo-cell:nth-child(5n+1) { border-left: var(--line) solid #000; }
 
   .bingo-cell.free-square {
     background: #e0e0e0;
@@ -318,7 +324,8 @@
 
   /* ── PRINT ── */
   @media print {
-    body { background: #fff; }
+    @page { size: letter; margin: 0.4in; }
+    body { background: #fff; min-height: 0; }
 
     header, .form-panel, .section-label, .btn-row, .error-msg { display: none !important; }
     #preview-section { display: block !important; }
@@ -327,8 +334,9 @@
     .cards-preview { display: block; }
 
     .bingo-card {
-      width: 7in;
-      margin: 0.65in auto;
+      width: max-content;
+      margin: 0 auto;
+      padding-top: 0.4in;
       border: none;
       overflow: visible;
       page-break-after: always;
@@ -340,64 +348,36 @@
       break-after: avoid;
     }
 
-    /* Header row: 5 columns, each 1.4in wide */
-    .card-header {
-      display: grid;
-      grid-template-columns: repeat(5, 1.4in);
-      width: 7in;
+    /* 5 columns x 5 rows, each cell exactly 1.5in square (borders included) */
+    .bingo-card { --line: 2px; }
+
+    .card-header,
+    .bingo-grid {
+      grid-template-columns: repeat(5, 1.5in);
+      width: 7.5in;
     }
+    .bingo-grid { grid-auto-rows: 1.5in; }
 
     .bingo-letter {
-      width: 1.4in;
-      height: 0.6in;
-      font-size: 22pt;
+      height: 0.65in;
+      font-size: 26pt;
       padding: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1pt solid #000;
-      border-right: none;
       background: #000;
-      color: #fff;
-    }
-    .bingo-letter:last-child { border-right: 1pt solid #000; }
-
-    /* Grid: 5 columns x 5 rows, each cell exactly 1.4in square */
-    .bingo-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1.4in);
-      grid-auto-rows: 1.4in;
-      width: 7in;
-      border-top: none;
     }
 
     .bingo-cell {
-      width: 1.4in;
-      height: 1.4in;
-      border-bottom: 1pt solid #000;
-      border-right: 1pt solid #000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      font-size: 10pt;
+      font-size: 12pt;
       line-height: 1.3;
-      padding: 6pt;
-      word-break: normal;
-      overflow-wrap: break-word;
-      hyphens: none;
-      overflow: hidden;
+      padding: 7pt;
     }
-    .bingo-cell:nth-child(5n+1) { border-left: 1pt solid #000; }
-    .bingo-cell:nth-child(-n+5) { border-top: 1pt solid #000; }
 
-    .bingo-cell.free-square {
-      background: #e0e0e0;
-      font-weight: 500;
-    }
+    .bingo-cell.free-square { background: #e0e0e0; }
 
     .card-num {
-      font-size: 7pt;
+      font-size: 8pt;
       color: #999;
       text-align: right;
       padding: 3pt 0 0;
@@ -479,6 +459,44 @@
   const previewLabel   = document.getElementById('preview-label');
   const itemCountHint  = document.getElementById('item-count-hint');
 
+  // Generic Survivor squares that show up every season (not tied to any person).
+  const SURVIVOR_GENERIC = [
+    "References a past season/player",
+    "Mentions day number",
+    "Someone cries",
+    "Final 4 immunity winner does fire challenge",
+    "Slo mo b roll",
+    "Hammock shot",
+    "Apply to be on Survivor ad",
+    "Practicing fire making",
+    "Flashback to an earlier season",
+    "Blindside",
+    "New twist / advantage",
+    "Idol is found",
+    "Idol is played",
+    "Fake idol is played",
+    "Medivac",
+    "\"Showmance\"",
+    "Someone is labeled a \"goat\"",
+    "Talk of \"resumes\"",
+    "Someone mentions luck or misfortune",
+    "Zero vote finalist",
+    "\"Jury management\" mentioned",
+    "Bitter juror comment",
+    "Finalist apologizes to juror",
+    "Mis-spelled vote",
+    "\"Outwit, outplay, outlast\" mentioned",
+    "\"My #1\"",
+    "Jeff: \"That's how you do it on Survivor\"",
+    "Jeff: \"Dead last\"",
+    "Jeff: \"We got a showdown\"",
+    "Jeff: \"You gotta dig deep\"",
+    "Jeff: \"Come on in!\"",
+    "Jeff: \"Million dollar decision\"",
+    "Jeff hugs a contestant",
+    "Jeff kicks someone when they're down"
+  ];
+
   // Survivor bingo presets, one per season. Add a new season by adding an entry.
   const SURVIVOR_SEASONS = {
     51: [
@@ -509,11 +527,182 @@
       "J/S talk about how annoying Devin is being",
       "Eric mentions Gina",
       "Eric uses a film reference"
+    ],
+    50: [
+      "\"In the hands of the fans\" / \"The fans voted\"",
+      "Flashback to an earlier season",
+      "Celebrity mention or appearance",
+      "Mentions day number",
+      "\"TMTMTL R-I-Z-G-O-D\"",
+      "Jeff goes on a wild journey in the transition to live tribal",
+      "Jeff: “You gotta dig deep”",
+      "Someone cries",
+      "Final 4 immunity winner does fire challenge",
+      "Slo mo b roll",
+      "\"Mr. Jeff\"",
+      "Contestant mentions past season trauma",
+      "Apply to be on Survivor ad",
+      "Hammock shot",
+      "Jeff: “That’s how you do it on Survivor”",
+      "\"2 million dollar decision\"",
+      "Rizo doesn't play his idol",
+      "Talk of \"resumes\"",
+      "Joe talks honor & integrity",
+      "Tiff is right but no one listens to her",
+      "Zero vote finalist",
+      "Someone is labeled a \"goat\"",
+      "\"Jury management\" mentioned",
+      "Jeff hugs a contestant",
+      "\"Come on in!\""
+    ],
+    49: [
+      "“Come on in”",
+      "Jeff: “million dollar decision”",
+      "Jeff: “You gotta dig deep”",
+      "Jeff: “That’s how you do it on Survivor”",
+      "Jeff: \"Dead last\"",
+      "Jeff: \"We got a showdown\"",
+      "References a past season/player",
+      "Someone cries",
+      "Practicing fire making",
+      "Final 4 immunity winner does fire challenge",
+      "Jeff kicks someone when they're down",
+      "Slo mo b roll",
+      "Mentions day number",
+      "Someone mentions luck or misfortune",
+      "Bitter juror",
+      "“Outwit outplay outlast” mentioned",
+      "Jeff hugs a contestant",
+      "Ad or reference to Survivor 50",
+      "\"Uncle Jeff\"",
+      "Gen Z slang: \"fire\" \"cooked\" \"cinema\"",
+      "Rizzo refers to himself in the 3rd person",
+      "Sage acts out of spite",
+      "Sophi talks about loyalty",
+      "Mentions their survivor \"resume\"",
+      "Savannah wins immunity",
+      "Kristina talks about wanting Savannah out"
+    ],
+    48: [
+      "“Come on in”",
+      "Jeff: “million dollar decision”",
+      "Jeff: “You gotta dig deep”",
+      "Jeff: “That’s how you do it on Survivor”",
+      "Jeff: \"Dead last\"",
+      "Jeff: \"We got a showdown\"",
+      "Jeff mentions \"club condo\"",
+      "References a past season/player",
+      "Someone cries",
+      "Practicing fire making",
+      "Final 4 immunity winner does fire challenge",
+      "Jeff kicks someone when they're down",
+      "Slo mo b roll",
+      "Mentions day number",
+      "Someone mentions luck or misfortune",
+      "Finalist apologies to juror",
+      "Bitter juror",
+      "“Outwit outplay outlast” mentioned",
+      "Mis-Spelled Vote",
+      "Jeff hugs a contestant",
+      "Ad or reference to Survivor 50",
+      "Gaston looks scorned",
+      "Joe wins immunity",
+      "Eva plays an advantage and it matters",
+      "Kyle/Kamilla secret revealed in final tribal",
+      "Argument during the after show"
+    ],
+    47: [
+      "“Come on in”",
+      "Jeff: “million dollar decision”",
+      "Jeff: “You gotta dig deep”",
+      "Jeff: “That’s how you do it on Survivor”",
+      "Jeff: \"Dead last\"",
+      "Jeff: \"We got a showdown\"",
+      "Jeff mentions \"community\"",
+      "References a past season/player",
+      "Someone cries",
+      "New twist / advantage / etc.",
+      "Practicing fire making",
+      "Final 4 immunity winner does fire challenge",
+      "Jeff kicks someone when they're down",
+      "Slo mo b roll",
+      "Mentions day number",
+      "\"Project Italy\"",
+      "Rachel solves a puzzle",
+      "Sam tries a new food at the final breakfast",
+      "Sue has dirt on her face",
+      "Someone mentions luck or misfortune",
+      "Finalist apologies to juror",
+      "“Outwit outplay outlast” mentioned",
+      "Mis-Spelled Vote",
+      "Jeff hugs a contestant",
+      "That bad Johnny Depp cologne ad"
+    ],
+    46: [
+      "“my #1”",
+      "Jeff: “million dollar decision”",
+      "Jeff: “You gotta dig deep”",
+      "Jeff: “That’s how you do it on Survivor”",
+      "Jeff: \"Dead last\"",
+      "Jeff: \"We got a showdown\"",
+      "Jeff mentions popcorn",
+      "Q-skirt",
+      "Idol is actually fucking played",
+      "Bitter juror comment (no question)",
+      "References a past season/player",
+      "Someone cries",
+      "New twist / advantage",
+      "Blindside",
+      "Practicing fire making",
+      "Final 4 immunity winner does fire challenge",
+      "Jeff kicks someone when they're down",
+      "Slo mo b roll",
+      "Mentions day number",
+      "Liz talks about her allergies",
+      "Ben makes a music analogy or vocal guitar sound",
+      "Charlie mentions Taylor Swift",
+      "Maria wins a challenge",
+      "Kenzie does a gaping mouth shock face"
+    ],
+    45: [
+      "“Showmance”",
+      "Austin references a sandwich",
+      "Dee talks about her family",
+      "Julie wins immunity",
+      "“my #1”",
+      "“Lawyer”",
+      "Jeff: “million dollar decision”",
+      "Jeff: “You gotta dig deep”",
+      "Jeff: “That’s how you do it on Survivor”",
+      "Idol is found",
+      "Idol is played",
+      "Fake idol is played",
+      "Bitter juror comment (no question)",
+      "References a past season/player",
+      "Someone cries",
+      "Finalist apologies to juror",
+      "“Outwit outplay outlast” mentioned 3 times",
+      "Mis-Spelled Vote",
+      "New twist / advantage",
+      "Something from old-era survivor returns",
+      "Medivac",
+      "Blindside",
+      "Practicing fire making",
+      "Final 4 immunity winner does fire challenge",
+      "Dead last",
+      "We got a showdown",
+      "Jeff kicks someone when they're down",
+      "Slo mo b roll",
+      "Mentions day number"
     ]
   };
 
   const presetSelect = document.getElementById('preset-select');
   const survivorGroup = document.getElementById('survivor-group');
+  const genericOpt = document.createElement('option');
+  genericOpt.value = 'survivor-generic';
+  genericOpt.textContent = 'Survivor: generic (any season)';
+  survivorGroup.appendChild(genericOpt);
   Object.keys(SURVIVOR_SEASONS).sort((a, b) => b - a).forEach(n => {
     const opt = document.createElement('option');
     opt.value = 'survivor-' + n;
@@ -522,8 +711,9 @@
   });
   presetSelect.addEventListener('change', () => {
     const m = /^survivor-(\d+)$/.exec(presetSelect.value);
-    if (!m) return;
-    itemsInput.value = SURVIVOR_SEASONS[m[1]].join('\n');
+    if (presetSelect.value === 'survivor-generic') itemsInput.value = SURVIVOR_GENERIC.join('\n');
+    else if (m) itemsInput.value = SURVIVOR_SEASONS[m[1]].join('\n');
+    else return;
     updateHint();
   });
   itemsInput.addEventListener('input', () => { presetSelect.value = ''; });
